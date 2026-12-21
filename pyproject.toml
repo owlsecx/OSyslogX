@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "osyslogx"
+version = "1.0"
+description = "Offline, read-only auditor for system-log daemon configurations (rsyslog, syslog-ng, systemd-journald, logrotate) — flags insecure forwarding, missing TLS and weak retention, with masked secrets, CWE/MITRE mapping and TXT/MD/JSON/CSV/SARIF export"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "GPL-3.0" }
+authors = [{ name = "khaled.s.haddad" }]
+keywords = ['syslog', 'rsyslog', 'syslog-ng', 'journald', 'logrotate', 'audit', 'owlsec']
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://owlsec.org"
+
+[project.scripts]
+OSyslogX = "osyslogx.entry_point:main"
+
+[tool.setuptools]
+packages = ["osyslogx"]

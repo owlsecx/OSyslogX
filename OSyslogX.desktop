@@ -1,0 +1,13 @@
+#!/usr/bin/env xdg-open
+
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OSyslogX
+Comment=rsyslog / syslog-ng / journald / logrotate configuration hardening auditor
+Exec=OSyslogX
+Icon=/usr/share/icons/Owl.png
+Terminal=true
+Categories=OForensics;
+Keywords=OSyslogX;owlsec;security;syslog;rsyslog;syslog-ng;journald;logrotate;tls;retention;varlog;
+StartupNotify=true
