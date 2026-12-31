@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_entries, path_exists, path_is_dir, path_is_file
 from .deps import Any, Dict, List, Optional, Path, Set, Tuple, os, re, shlex, stat
 from .config import CONFIG
 from .knowledge import _AUTH_LOG_RE, _GENERAL_LOG_RE
@@ -41,9 +42,9 @@ def lr_load(u: Unit) -> None:
     def process(p: Path, depth: int = 0) -> None:
         if depth > 6:
             return
-        if p.is_dir():
-            for x in sorted(p.iterdir()):
-                if x.is_file() and not x.name.startswith(".") and not x.name.endswith(_LR_TABOO):
+        if path_is_dir(p):
+            for x in sorted(path_entries(p)):
+                if path_is_file(x) and not x.name.startswith(".") and not x.name.endswith(_LR_TABOO):
                     process(x, depth + 1)
             return
         txt = u.read(p)
@@ -158,7 +159,7 @@ def check_logrotate(u: Unit) -> None:
             for pth in sz["paths"]:
                 par = u.ctx.real(pth).parent
                 key = str(par)
-                if key in checked_dirs or not par.is_dir():
+                if key in checked_dirs or not path_is_dir(par):
                     continue
                 checked_dirs.add(key)
                 m, gid = file_mode(par) or 0, gid_of(par)
@@ -174,8 +175,8 @@ def check_logrotate(u: Unit) -> None:
         od = o.get("olddir")
         if isinstance(od, str) and od:
             odp = u.ctx.real(od.split()[0], u.ctx.real(sz["paths"][0]).parent if sz["paths"] else None)
-            if (odp.is_dir() and is_world_writable(odp)) or in_tmp(od):
-                u.add("OSX-079", evidence="olddir " + od + " " + (mode_str(odp) if odp.exists() else ""), file=f,
+            if (path_is_dir(odp) and is_world_writable(odp)) or in_tmp(od):
+                u.add("OSX-079", evidence="olddir " + od + " " + (mode_str(odp) if path_exists(odp) else ""), file=f,
                       line=lines.get("olddir", ln))
     for sc in M.get("global_scripts", []):
         _lr_check_script(u, sc, [], u.display)
@@ -192,7 +193,7 @@ def _lr_check_script(u: Unit, sc: Dict[str, Any], logpaths: List[str], disp: str
                 u.add("OSX-075", evidence=sc["kind"] + ": " + cmd[:80] + " (temp dir)", file=disp, line=n)
                 continue
             rp = u.ctx.real(tok)
-            if not rp.is_file():
+            if not path_is_file(rp):
                 continue
             wc = writable_chain(rp, u.ctx)
             if wc:
@@ -258,8 +259,8 @@ def audit_varlog(u: Unit) -> None:
                 abs_t = tgt if tgt.startswith("/") else os.path.normpath(os.path.join(dp, tgt))
                 if tgt.startswith("/") and u.ctx.root:
                     abs_t = str(u.ctx.real(tgt))
-                if tgt in ("/dev/null",):
-                    continue
+                if tgt == "/dev/null" or fn == "README" and abs_t.endswith("/doc/systemd/README.logs"):
+                    continue            # the second one comes with systemd itself
                 if not (abs_t == base_s or abs_t.startswith(base_s + os.sep)):
                     u.add("OSX-088", evidence=disp + " → " + tgt, file=disp)
                 continue
@@ -320,7 +321,7 @@ def check_config_perms(u: Unit) -> None:
             u.add("OSX-034", evidence=disp + " " + fmt_mode(m), file=disp)
     seen: Set[str] = set()
     for d, disp, ln in u.include_dirs:
-        if str(d) in seen or not d.is_dir():
+        if str(d) in seen or not path_is_dir(d):
             continue
         seen.add(str(d))
         m = file_mode(d) or 0
@@ -340,7 +341,7 @@ _DISCOVER_PATHS: Dict[str, Tuple[str, ...]] = {
 def _safe_is(p: Path, kind: str) -> bool:
     """Path.is_file()/is_dir() that treat unreadable paths as absent instead of raising."""
     try:
-        return p.is_file() if kind == "f" else p.is_dir()
+        return path_is_file(p) if kind == "f" else path_is_dir(p)
     except OSError:
         return False
 

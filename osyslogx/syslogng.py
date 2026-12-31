@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_exists
 from .deps import Any, Dict, List, Optional, Path, Tuple, re
 from .knowledge import _AUTH_PROGRAMS, _RAW_SN, _REMOTE_PROPS_SN, _SN_SECRET_FUNCS
 from .paths import Unit, addr_is_any, fmt_mode, host_is_local, in_tmp, is_reference, is_world_readable, mask_secret, matching_paren, parse_mode, strip_hash_comment, writable_chain
@@ -211,7 +212,7 @@ def check_sn_destinations(u: Unit) -> None:
                     u.add("OSX-021", evidence="program(" + cmd[:60] + ")", file=blk["file"], line=ln)
                 else:
                     rp = u.ctx.real(exe)
-                    if not rp.exists():
+                    if not path_exists(rp):
                         u.add("OSX-021", evidence=exe + " does not exist", file=blk["file"], line=ln)
                     else:
                         wc = writable_chain(rp, u.ctx)
@@ -236,7 +237,7 @@ def check_sn_destinations(u: Unit) -> None:
                 if any(x in ttext for x in _RAW_SN):
                     world = (pm is not None and pm & 0o004)
                     rp = u.ctx.real(path) if path.startswith("/") and "$" not in path else None
-                    if world or (rp is not None and rp.exists() and is_world_readable(rp)):
+                    if world or (rp is not None and path_exists(rp) and is_world_readable(rp)):
                         u.add("OSX-022", evidence="template " + (tref or "inline") + " → " + path, file=blk["file"],
                               line=ln)
             for fn in _SN_SECRET_FUNCS:

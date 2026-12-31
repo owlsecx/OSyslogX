@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_entries, path_is_dir
 from .deps import Any, Dict, List, Optional, Path, Tuple
 from .config import CONFIG
 from .knowledge import _JOURNALD_LEVELS
@@ -23,8 +24,8 @@ def jd_load(u: Unit) -> None:
     if u.ctx.root:
         dirs += [u.ctx.real(d) for d in _JD_DROPIN_DIRS]
     for rd in dirs:
-        if rd.is_dir():
-            for x in sorted(rd.iterdir()):
+        if path_is_dir(rd):
+            for x in sorted(path_entries(rd)):
                 if x.suffix == ".conf" and x.name not in drop:
                     drop[x.name] = x
     for name in sorted(drop):
@@ -74,7 +75,7 @@ def check_journald(u: Unit) -> None:
     elif s == "persistent":
         u.add("OSX-095", evidence="Storage=persistent", file=d, line=ln)
     elif s == "auto":
-        if jdir.is_dir():
+        if path_is_dir(jdir):
             u.add("OSX-095", evidence="Storage=auto with /var/log/journal present", file=d, line=ln)
         else:
             u.add("OSX-070", evidence="Storage=" + st + ("" if d else " (default)"), file=d, line=ln)
@@ -83,7 +84,7 @@ def check_journald(u: Unit) -> None:
     if fs and _yes(fs) is False and js.get("rsyslog_present") and not js.get("rsyslog_imjournal"):
         u.add("OSX-061", evidence="ForwardToSyslog=" + fs + "; rsyslog uses imuxsock only", file=d, line=ln)
     seal, d, ln = jd(u, "Seal", "")
-    if seal and _yes(seal) is False and jdir.is_dir():
+    if seal and _yes(seal) is False and path_is_dir(jdir):
         fss = []
         try:
             fss = [x for x in jdir.glob("*/fss")]

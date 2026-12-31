@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_exists, path_is_dir
 from .deps import Any, Dict, List, Optional, Set, Tuple, re, stat
 from .config import CONFIG
 from .knowledge import _AUTH_PROGRAMS, _RAW_RS, _REMOTE_PROPS_RS, _SECRET_KEYS_RS, _TLS_DRIVERS, _TMP_DIRS
@@ -78,7 +79,7 @@ def check_tls_files(u: Unit, refs: List[Tuple[str, str, str, int]]) -> None:
             continue
         seen.add(path)
         rp = u.ctx.real(path)
-        if not rp.exists():
+        if not path_exists(rp):
             u.add("OSX-028", evidence=kind + " file " + path + " does not exist", file=disp, line=ln)
             continue
         if kind == "key" and CONFIG.get("check_perms", True):
@@ -245,7 +246,7 @@ def check_rs_privileges(u: Unit) -> None:
     wv, wd, wl = rs_get(u, "workdirectory", "workdirectory")
     if wv and CONFIG.get("check_perms", True):
         rp = u.ctx.real(wv.strip("\"'"))
-        if rp.is_dir() and is_world_writable(rp) and not (file_mode(rp) or 0) & stat.S_ISVTX:
+        if path_is_dir(rp) and is_world_writable(rp) and not (file_mode(rp) or 0) & stat.S_ISVTX:
             u.add("OSX-030", evidence=wv + " mode " + mode_str(rp), file=wd, line=wl)
         elif wv.strip("\"'") in _TMP_DIRS:
             u.add("OSX-030", evidence=wv + " (shared temp dir)", file=wd, line=wl)
@@ -337,7 +338,7 @@ def check_rs_exec_templates(u: Unit) -> None:
                 u.add("OSX-021", evidence="relative program: " + exe, file=a["file"], line=a["line"])
             else:
                 rp = u.ctx.real(exe)
-                if not rp.exists():
+                if not path_exists(rp):
                     u.add("OSX-021", evidence=exe + " does not exist", file=a["file"], line=a["line"])
                 else:
                     wc = writable_chain(rp, u.ctx)
@@ -351,14 +352,14 @@ def check_rs_exec_templates(u: Unit) -> None:
                 u.add("OSX-027", evidence=path, file=a["file"], line=a["line"])
             elif not dyn and path and CONFIG.get("check_perms", True):
                 par = u.ctx.real(path).parent
-                if par.is_dir() and is_world_writable(par):
+                if path_is_dir(par) and is_world_writable(par):
                     u.add("OSX-027", evidence=path + " (dir " + mode_str(par) + ")", file=a["file"], line=a["line"])
             tname = (p.get("template") or a["state"].get("actionfiledefaulttemplate", "")).lower()
             tm = M["templates"].get(tname)
             if tm and any(x in tm[0].lower() for x in _RAW_RS):
                 mode, _e = rs_effective_mode(u, a)
                 rp = u.ctx.real(path) if path and not dyn else None
-                if mode & 0o004 or (rp is not None and rp.exists() and is_world_readable(rp)):
+                if mode & 0o004 or (rp is not None and path_exists(rp) and is_world_readable(rp)):
                     u.add("OSX-022", evidence="template " + tname + " → " + path + " (" + fmt_mode(mode) + ")",
                           file=a["file"], line=a["line"])
         # inline credentials

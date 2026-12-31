@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_exists
 from .deps import Any, Dict, Path, json
 from .ui import err
 
@@ -12,6 +13,7 @@ _APP_DIR      = Path.home() / "OSyslogX"
 _CONFIG_FILE  = _APP_DIR / "config.json"
 
 _DEFAULT_CONFIG: Dict[str, Any] = {
+    "accept_file":       "",
     "min_severity":        "info", "fail_on":             "none", "max_depth":           6, "max_files":           5000,
     "check_perms":         True, "walk_var_log":        True, "min_auth_retention_d": 30, "min_journal_mb":      64,
     "min_retention_days":  7, "show_secrets":        False, "save_dir":            str(_APP_DIR),
@@ -20,7 +22,7 @@ _DEFAULT_CONFIG: Dict[str, Any] = {
 def load_config() -> Dict[str, Any]:
     cfg = dict(_DEFAULT_CONFIG)
     try:
-        if _CONFIG_FILE.exists():
+        if path_exists(_CONFIG_FILE):
             with open(_CONFIG_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
             if isinstance(data, dict):

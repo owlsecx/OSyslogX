@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_is_dir
 from .deps import Any, Dict, List, Optional, Path, Set, Tuple, time
 from .constants import __version__
 from .finding_model import PRODUCTS, SEVERITIES, _SEV_PENALTY, _SEV_RANK, sev_at_least
@@ -115,7 +116,7 @@ def audit_targets(targets: Dict[str, List[Path]], ctx: Ctx) -> Dict[str, Any]:
                 paths = expand_dir(p, product)
                 if not paths:
                     continue
-            disp = ctx.display(p) + ("/" if p.is_dir() and product != "varlog" else "")
+            disp = ctx.display(p) + ("/" if path_is_dir(p) and product != "varlog" else "")
             reports.append(audit_unit(Unit(product, paths, ctx, disp), versions))
     allf = [f for r in reports for f in r["findings"]]
     return {"tool": "OSyslogX", "version": __version__, "generated": stamp(utc=True) + "Z",

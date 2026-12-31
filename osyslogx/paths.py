@@ -1,6 +1,7 @@
 
 
 from __future__ import annotations
+from .presence import path_entries, path_is_dir, path_is_file
 from .deps import Any, Dict, List, Optional, Path, Set, Tuple, ipaddress, os, re, stat
 from .config import CONFIG
 from .knowledge import _TMP_DIRS
@@ -49,15 +50,15 @@ class Ctx:
         if any(ch in str(rp) for ch in "*?["):
             par = rp.parent
             try:
-                return sorted(x for x in par.glob(rp.name) if x.is_file())
+                return sorted(x for x in par.glob(rp.name) if path_is_file(x))
             except OSError:
                 return []
-        if rp.is_dir():
+        if path_is_dir(rp):
             try:
-                return sorted(x for x in rp.iterdir() if x.is_file() and not x.name.startswith("."))
+                return sorted(x for x in path_entries(rp) if path_is_file(x) and not x.name.startswith("."))
             except OSError:
                 return []
-        return [rp] if rp.is_file() else []
+        return [rp] if path_is_file(rp) else []
 
 def file_mode(p: Path) -> Optional[int]:
     try:
@@ -279,7 +280,7 @@ def dpkg_versions(ctx: Ctx) -> Dict[str, str]:
             "rsyslog-openssl", "rsyslog-relp"}
     out: Dict[str, str] = {}
     p = ctx.real("/var/lib/dpkg/status")
-    if not p.is_file():
+    if not path_is_file(p):
         return out
     txt, _e = read_text(p)
     if not txt:
@@ -334,14 +335,14 @@ class Unit:
 
 def expand_dir(p: Path, product: str) -> List[Path]:
     """Expand a directory given on the command line into the product's entry files."""
-    if not p.is_dir():
+    if not path_is_dir(p):
         return [p]
     main = p / {"rsyslog": "rsyslog.conf", "syslogng": "syslog-ng.conf", "journald": "journald.conf",
                 "logrotate": "logrotate.conf"}.get(product, "-")
-    if main.is_file():
+    if path_is_file(main):
         return [main]
     try:
-        return sorted(x for x in p.iterdir() if x.is_file() and not x.name.startswith(".") and
+        return sorted(x for x in path_entries(p) if path_is_file(x) and not x.name.startswith(".") and
                       (x.suffix == ".conf" or (product != "journald" and x.suffix == "")))
     except OSError:
         return []
